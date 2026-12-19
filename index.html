@@ -5,48 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MOHAMMAD & AYA FOREVER</title>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    body {
-      background: #050507;
-      overflow: hidden;
-      height: 100vh;
-      width: 100vw;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-    canvas {
-      display: block;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #050507; overflow: hidden; height: 100vh; width: 100vw; font-family: sans-serif; }
+    canvas { display: block; }
     #replay {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 10px 22px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 70, 95, 0.5);
-      color: #fff;
-      border-radius: 999px;
-      cursor: pointer;
-      font-size: 14px;
-      opacity: 0;
-      transition: opacity 0.8s ease, background 0.3s ease;
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      padding: 10px 22px; background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 70, 95, 0.5); color: #fff; border-radius: 999px;
+      cursor: pointer; font-size: 14px; opacity: 0; pointer-events: none;
+      transition: opacity 0.8s ease;
     }
-    #replay:hover {
-      background: rgba(255, 30, 66, 0.3);
-    }
-    #replay.show {
-      opacity: 1;
-    }
+    #replay.show { opacity: 1; pointer-events: auto; }
   </style>
 </head>
 <body>
   <canvas id="scene"></canvas>
   <button id="replay">إعادة العرض</button>
-
   <script>
     const canvas = document.getElementById("scene");
     const ctx = canvas.getContext("2d");
@@ -60,201 +34,139 @@
     window.addEventListener("resize", resize);
     resize();
 
-    const words = [
-      "Love", "Hug", "Forever", "Together", "Always",
-      "حنان", "حبيبي", "حياتي", "حب", "عناق",
-      "Amour", "Liebe", "Te amo", "Любовь",
-      "MOHAMMAD", "AYA"
-    ];
+    const words = ["Love", "Hug", "Forever", "Together", "Always", "حنان", "حبيبي", "حياتي", "حب", "عناق", "Amour", "Te amo", "MOHAMMAD", "AYA"];
 
-    // توليد نقاط سيلويت الشخص (يسار أو يمين)
-    function createPersonPoints(side, count = 135) {
+    function createSilhouette(side) {
       const pts = [];
       const dir = side === "left" ? 1 : -1;
 
       // الرأس
-      for (let i = 0; i < 30; i++) {
-        const a = (i / 30) * Math.PI * 2;
-        pts.push({
-          ox: Math.cos(a) * 28 + dir * 6,
-          oy: Math.sin(a) * 34 - 92,
-          word: words[i % words.length]
-        });
-      }
-
-      // الرقبة والكتف والظهر
-      for (let i = 0; i < 45; i++) {
-        const t = i / 44;
-        const y = -58 + t * 190;
-        const x = -dir * (38 + Math.sin(t * Math.PI) * 18) + Math.sin(t * 5) * 4;
-        pts.push({ ox: x, oy: y, word: words[(i + 5) % words.length] });
-      }
-
-      // الذراع الممدودة للحضن
       for (let i = 0; i < 28; i++) {
-        const t = i / 27;
-        const x = dir * (12 + t * 34);
-        const y = -28 + Math.sin(t * Math.PI) * 18 + t * 12;
-        pts.push({ ox: x, oy: y, word: words[(i + 9) % words.length] });
+        const a = (i / 28) * Math.PI * 2;
+        pts.push({ ox: Math.cos(a) * 24 + dir * 8, oy: Math.sin(a) * 30 - 100, word: words[i % words.length] });
       }
-
-      // الجهة الداخلية للجسم
-      for (let i = 0; i < 32; i++) {
-        const t = i / 31;
-        const y = -45 + t * 175;
-        const x = dir * (16 - Math.sin(t * Math.PI) * 6);
-        pts.push({ ox: x, oy: y, word: words[(i + 3) % words.length] });
+      // الأكتاف والظهر
+      for (let i = 0; i < 40; i++) {
+        const t = i / 39;
+        const y = -65 + t * 180;
+        const x = -dir * (35 + Math.sin(t * Math.PI) * 20);
+        pts.push({ ox: x, oy: y, word: words[(i + 4) % words.length] });
       }
-
-      return pts.slice(0, count);
+      // مسار الذراع والخصر الخارجي
+      for (let i = 0; i < 35; i++) {
+        const t = i / 34;
+        const y = -20 + t * 150;
+        const x = dir * (20 + t * 15 - Math.sin(t * Math.PI) * 10);
+        pts.push({ ox: x, oy: y, word: words[(i + 8) % words.length] });
+      }
+      return pts;
     }
 
-    const leftPerson = createPersonPoints("left");
-    const rightPerson = createPersonPoints("right");
+    const leftPerson = createSilhouette("left");
+    const rightPerson = createSilhouette("right");
 
-    // نقاط علامة اللانهاية
     function getInfinityPoint(t, scale) {
       const denom = 1 + Math.sin(t) * Math.sin(t);
-      const x = (scale * Math.cos(t)) / denom;
-      const y = (scale * Math.sin(t) * Math.cos(t)) / denom;
-      return { x, y };
+      return {
+        x: (scale * Math.cos(t)) / denom,
+        y: (scale * Math.sin(t) * Math.cos(t)) / denom
+      };
     }
 
-    // مزج اللون من الأبيض إلى الأحمر
-    function mixColor(progress) {
-      const r = 255;
-      const g = Math.round(255 * (1 - progress) + 28 * progress);
-      const b = Math.round(255 * (1 - progress) + 60 * progress);
-      return `rgb(${r}, ${g}, ${b})`;
-    }
-
-    // رسم قلب صغير فوقهم
-    function drawHeart(x, y, size, alpha) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(size, size);
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = "#ff1e42";
-      ctx.shadowColor = "#ff1e42";
-      ctx.shadowBlur = 18;
-      ctx.beginPath();
-      ctx.moveTo(0, -0.3);
-      ctx.bezierCurveTo(-0.5, -0.9, -1.3, -0.2, 0, 0.85);
-      ctx.bezierCurveTo(1.3, -0.2, 0.5, -0.9, 0, -0.3);
-      ctx.fill();
-      ctx.restore();
+    function mixColor(prog) {
+      const g = Math.round(255 * (1 - prog) + 28 * prog);
+      const b = Math.round(255 * (1 - prog) + 60 * prog);
+      return `rgb(255, ${g}, ${b})`;
     }
 
     let startTime = performance.now();
-
-    function resetAnimation() {
-      startTime = performance.now();
-      replayBtn.classList.remove("show");
-    }
-    replayBtn.addEventListener("click", resetAnimation);
+    replayBtn.addEventListener("click", () => { startTime = performance.now(); replayBtn.classList.remove("show"); });
 
     function animate(now) {
-      const elapsed = (now - startTime) / 1000; // بالثواني
+      const elapsed = (now - startTime) / 1000;
       ctx.clearRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2 + 30;
+      const scale = Math.min(W, H) / 640;
 
-      const cx = W / 2;
-      const cy = H / 2 + 40;
-      const scale = Math.min(W, H) / 620;
-
-      // المرحلة 1: التقارب من الأطراف (0 إلى 3.6 ثانية)
-      const approach = Math.min(1, elapsed / 3.6);
+      const approach = Math.min(1, elapsed / 3.2);
       const easeApproach = 1 - Math.pow(1 - approach, 3);
-
-      // المرحلة 2: التحوّل إلى الأحمر وظهور اللانهاية والنص (بعد 3.4 ثانية)
-      const hugProgress = Math.max(0, Math.min(1, (elapsed - 3.4) / 1.8));
+      const hugProgress = Math.max(0, Math.min(1, (elapsed - 3.2) / 1.6));
       const easeHug = 1 - Math.pow(1 - hugProgress, 2);
 
-      // الإزاحة الأفقية لكل شخص
-      const startDist = Math.max(W * 0.62, 420);
-      const hugDist = 28 * scale;
+      // مسافة أوسع بالأطراف لضمان عدم التداخل
+      const startDist = Math.max(W * 0.42, 280);
+      const hugDist = 18 * scale;
       const dist = startDist + (hugDist - startDist) * easeApproach;
 
       const color = mixColor(easeHug);
-      const glow = easeHug > 0 ? 14 * easeHug : 6;
+      const glow = easeHug > 0.1 ? 16 * easeHug : 4;
 
-      // رسم الكلمات لكل شخص
-      function drawPerson(points, centerX, centerY, phaseShift) {
+      function drawPerson(points, centerX, centerY, phase) {
         ctx.save();
-        ctx.font = `bold ${Math.max(8, 10 * scale)}px sans-serif`;
+        ctx.font = `bold ${Math.max(9, 10.5 * scale)}px sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = color;
         ctx.shadowColor = easeHug > 0.1 ? "#ff1e42" : "#ffffff";
         ctx.shadowBlur = glow;
 
-        const breathe = 1 + 0.025 * Math.sin(elapsed * 2.5 + phaseShift);
+        const breathe = 1 + 0.018 * Math.sin(elapsed * 2 + phase);
         points.forEach((p, i) => {
-          const waveX = Math.sin(elapsed * 2.2 + i * 0.35) * 2.2 * scale;
-          const waveY = Math.cos(elapsed * 2.2 + i * 0.35) * 2.2 * scale;
-          const x = centerX + p.ox * scale * breathe + waveX;
-          const y = centerY + p.oy * scale * breathe + waveY;
+          const waveX = Math.sin(elapsed * 2.2 + i * 0.25) * 1.8 * scale;
+          const waveY = Math.cos(elapsed * 2.2 + i * 0.25) * 1.8 * scale;
+          const x = cx + centerX + p.ox * scale * breathe + waveX;
+          const y = cy + centerY + p.oy * scale * breathe + waveY;
           ctx.fillText(p.word, x, y);
         });
         ctx.restore();
       }
 
-      drawPerson(leftPerson, cx - dist, cy, 0);
-      drawPerson(rightPerson, cx + dist, cy, 1.2);
+      // إزاحة منفصلة لكل شخصية مع ثبات الحجم
+      drawPerson(leftPerson, -dist/2, 0, 0);
+      drawPerson(rightPerson, dist/2, 0, 3.14);
 
-      // علامة اللانهاية بينهم عند الحضن
       if (hugProgress > 0) {
         ctx.save();
-        ctx.globalAlpha = easeHug;
+        ctx.globalAlpha = hugProgress;
         ctx.strokeStyle = "#ff1e42";
-        ctx.lineWidth = Math.max(2.5, 4 * scale);
+        ctx.lineWidth = Math.max(3.5, 5 * scale);
         ctx.shadowColor = "#ff1e42";
-        ctx.shadowBlur = 22;
+        ctx.shadowBlur = 24;
 
-        const maxT = Math.PI * 2 * easeHug;
         ctx.beginPath();
-        for (let t = 0; t <= maxT; t += 0.05) {
-          const pt = getInfinityPoint(t + elapsed * 0.6, 52 * scale);
+        for (let t = 0; t <= Math.PI * 2; t += 0.04) {
+          const pt = getInfinityPoint(t + elapsed * 0.5, 48 * scale);
           if (t === 0) ctx.moveTo(cx + pt.x, cy - 10 * scale + pt.y);
           else ctx.lineTo(cx + pt.x, cy - 10 * scale + pt.y);
         }
         ctx.stroke();
 
-        // نقطة مضيئة تدور على علامة اللانهاية
-        const sparkPt = getInfinityPoint(elapsed * 2.4, 52 * scale);
+        const sparkPt = getInfinityPoint(elapsed * 2.2, 48 * scale);
         ctx.fillStyle = "#ffd6de";
         ctx.beginPath();
         ctx.arc(cx + sparkPt.x, cy - 10 * scale + sparkPt.y, 4 * scale, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // النص والقلب الأحمر فوقهم
-        const textAlpha = Math.max(0, Math.min(1, (elapsed - 4.1) / 1.2));
+        const textAlpha = Math.min(1, (elapsed - 3.8) / 1.0);
         if (textAlpha > 0) {
-          const pulse = 1 + 0.04 * Math.sin(elapsed * 4.5);
           ctx.save();
           ctx.globalAlpha = textAlpha;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.font = `bold ${Math.max(18, 30 * scale * pulse)}px sans-serif`;
+          ctx.font = `bold ${Math.max(20, 28 * scale)}px sans-serif`;
           ctx.fillStyle = "#ff294c";
           ctx.shadowColor = "#ff1e42";
-          ctx.shadowBlur = 24;
-
-          ctx.fillText("MOHAMMAD & AYA FOREVER", cx, cy - 195 * scale);
+          ctx.shadowBlur = 22;
+          ctx.fillText("MOHAMMAD & AYA FOREVER", cx, cy - 185 * scale);
           ctx.restore();
-
-          // قلب أحمر ينبض فوق الكتابة
-          drawHeart(cx, cy - 245 * scale, 22 * scale * pulse, textAlpha);
         }
 
-        if (elapsed > 5.5) {
-          replayBtn.classList.add("show");
-        }
+        if (elapsed > 5.2) replayBtn.classList.add("show");
       }
 
       requestAnimationFrame(animate);
     }
-
     requestAnimationFrame(animate);
   </script>
 </body>
